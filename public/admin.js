@@ -1,10 +1,10 @@
 /**
- * Mirai Real Estates - Admin dashboard
+ * World Class Properties Kenya - Admin dashboard
  * Handles auth, listing CRUD, image uploads, and lead management.
  */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const STORAGE_KEY = 'haven_admin_key';
+  const STORAGE_KEY = 'world-class-properties-admin-key';
 
   const state = {
     key: sessionStorage.getItem(STORAGE_KEY) || '',
@@ -109,6 +109,63 @@
     $('admin-dashboard').hidden = false;
     $('admin-topbar-actions').style.display = '';
   }
+
+  /* ---------- Auth Check ---------- */
+  async function checkAuth() {
+    // If key already stored, try to validate it
+    if (state.key) {
+      try {
+        await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ key: state.key }) });
+        // Key is valid, show dashboard
+        showDashboard();
+        $('admin-key').value = '';
+        return;
+      } catch (e) {
+        // Invalid key, clear it
+        state.key = '';
+        sessionStorage.removeItem(STORAGE_KEY);
+      }
+    }
+
+    // Show login gate
+    $('admin-gate').hidden = false;
+    $('admin-dashboard').hidden = true;
+    $('admin-topbar-actions').style.display = 'none';
+  }
+
+  /* ---------- Initialization ---------- */
+  (function init() {
+    // Check auth status on page load
+    checkAuth();
+
+    // Handle login form
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const key = $('admin-key').value.trim();
+      if (!key) return;
+      try {
+        await login(key);
+        showDashboard();
+        renderStats();
+        renderListings();
+        renderLeads();
+        $('admin-key').value = '';
+      } catch (err) {
+        $('login-feedback').textContent = err.message || 'Invalid admin key.';
+        $('login-feedback').className = 'form-feedback error';
+      }
+    });
+
+    // Enter key to submit
+    $('admin-key').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('login-form').dispatchEvent(new Event('submit'));
+    });
+
+    // Hide gate if already logged in via session
+    if (state.key && !$('admin-gate').hidden) {
+      checkAuth();
+    }
+  })();
 
   /* ---------- Navigation ---------- */
   function setView(view) {

@@ -1,5 +1,5 @@
 /**
- * Mirai Real Estates - Property detail page
+ * World Class Properties Kenya - Property detail page
  */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -81,7 +81,7 @@
 
   function renderProperty(p) {
     property = p;
-    document.title = `${p.title} | Mirai Real Estates`;
+    document.title = `${p.title} | World Class Properties Kenya`;
     $('breadcrumb-current').textContent = p.title;
 
     // Gallery

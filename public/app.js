@@ -1,5 +1,5 @@
 /**
- * Mirai Real Estates - Homepage
+ * World Class Properties Kenya - Homepage
  * Handles property listing, filtering, and lead capture.
  */
 (() => {
@@ -124,9 +124,6 @@
             </div>
           </a>
           <div class="card-body">
-            <div class="card-price-row">
-              <p class="card-price">${formatPrice(p.price, p.status, p.pricePeriod)}</p>
-            </div>
             <h3 class="card-title"><a href="${propertyUrl(p.id)}">${escapeHtml(p.title)}</a></h3>
             <p class="card-location">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="2.7" stroke="currentColor" stroke-width="1.5"/></svg>

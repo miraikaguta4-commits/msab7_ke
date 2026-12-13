@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 3002;
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
-const ADMIN_KEY = process.env.ADMIN_KEY || 'haven-admin-2026';
+const ADMIN_KEY = process.env.ADMIN_KEY || 'world-class-properties-admin-key';
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -432,6 +432,6 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Mirai Real Estates running at http://localhost:${PORT}`);
+  console.log(`World Class Properties Kenya running at http://localhost:${PORT}`);
   console.log(`Admin key: ${ADMIN_KEY}`);
 });

@@ -1,265 +1,71 @@
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const { nanoid } = require('nanoid');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit').rateLimit;
 
 const app = express();
-const PORT = process.env.PORT || 3002;
+const PORT = process.env.PORT;
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
-const ADMIN_KEY = process.env.ADMIN_KEY || 'world-class-properties-admin-key';
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-function seedDb() {
-  const now = new Date().toISOString();
-  return {
-    properties: [
-      {
-        id: 'p1',
-        title: 'Sunlit Modern Family Home',
-        type: 'House',
-        status: 'For Sale',
-        price: 485000,
-        location: 'Austin, TX',
-        address: '1824 Oak Meadow Dr, Austin, TX 78745',
-        bedrooms: 4,
-        bathrooms: 3,
-        area: 2450,
-        lotSize: 0.28,
-        featured: true,
-        description: 'A beautifully updated family home with an open-concept living area, chef\'s kitchen, and a spacious backyard perfect for entertaining. Large windows fill the home with natural light, and the primary suite features a spa-like bath and walk-in closet. Located minutes from parks, top-rated schools, and downtown Austin.',
-        features: ['Open floor plan', 'Chef\'s kitchen', 'Two-car garage', 'Backyard deck', 'Walk-in closets', 'Smart thermostat'],
-        images: [
-          'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=80&auto=format&fit=crop'
-        ],
-        createdAt: now
-      },
-      {
-        id: 'p2',
-        title: 'Downtown Skyline Apartment',
-        type: 'Apartment',
-        status: 'For Rent',
-        price: 2850,
-        pricePeriod: 'month',
-        location: 'Seattle, WA',
-        address: '500 Pine St, Unit 21B, Seattle, WA 98101',
-        bedrooms: 2,
-        bathrooms: 2,
-        area: 1180,
-        lotSize: null,
-        featured: true,
-        description: 'Experience city living at its best in this sleek downtown apartment with floor-to-ceiling windows and stunning skyline views. The building offers concierge service, a fitness center, and a rooftop lounge. Steps from cafes, transit, and the waterfront.',
-        features: ['Skyline views', 'Concierge', 'Fitness center', 'Rooftop lounge', 'In-unit laundry', 'Pet friendly'],
-        images: [
-          'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1484154218962-a197022b5858?w=1200&q=80&auto=format&fit=crop'
-        ],
-        createdAt: now
-      },
-      {
-        id: 'p3',
-        title: 'Coastal Retreat with Ocean Views',
-        type: 'House',
-        status: 'For Sale',
-        price: 1250000,
-        location: 'San Diego, CA',
-        address: '78 Seabreeze Ln, La Jolla, CA 92037',
-        bedrooms: 5,
-        bathrooms: 4,
-        area: 3800,
-        lotSize: 0.45,
-        featured: true,
-        description: 'An elegant coastal home offering panoramic ocean views, expansive terraces, and refined indoor-outdoor living. The gourmet kitchen opens to a bright great room, while the primary suite captures breathtaking sunsets. A rare blend of luxury and comfort near beaches and village shops.',
-        features: ['Ocean views', 'Gourmet kitchen', 'Terrace', 'Home office', ' landscaped garden', 'Double garage'],
-        images: [
-          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=1200&q=80&auto=format&fit=crop'
-        ],
-        createdAt: now
-      },
-      {
-        id: 'p4',
-        title: 'Cozy Suburban Starter Home',
-        type: 'House',
-        status: 'For Sale',
-        price: 325000,
-        location: 'Columbus, OH',
-        address: '92 Maple Grove Ave, Columbus, OH 43214',
-        bedrooms: 3,
-        bathrooms: 2,
-        area: 1560,
-        lotSize: 0.18,
-        featured: false,
-        description: 'A charming and well-maintained starter home in a quiet, tree-lined neighborhood. Features a renovated kitchen, a finished basement, and a fenced backyard. Close to schools, shopping, and commuter routesâ€”perfect for first-time buyers.',
-        features: ['Renovated kitchen', 'Finished basement', 'Fenced yard', 'New roof', 'Quiet street'],
-        images: [
-          'https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200&q=80&auto=format&fit=crop'
-        ],
-        createdAt: now
-      },
-      {
-        id: 'p5',
-        title: 'Modern Loft in the Arts District',
-        type: 'Apartment',
-        status: 'For Sale',
-        price: 410000,
-        location: 'Denver, CO',
-        address: '310 Blake St, Loft 5, Denver, CO 80205',
-        bedrooms: 1,
-        bathrooms: 1,
-        area: 940,
-        lotSize: null,
-        featured: false,
-        description: 'A stylish industrial loft with exposed brick, high ceilings, and oversized windows. The open layout blends living and dining spaces with a modern kitchen featuring stainless steel appliances. Walk to galleries, breweries, and Union Station.',
-        features: ['Exposed brick', 'High ceilings', 'Open layout', 'Stainless appliances', 'Walkable location'],
-        images: [
-          'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=1200&q=80&auto=format&fit=crop'
-        ],
-        createdAt: now
-      },
-      {
-        id: 'p6',
-        title: 'Scenic Build-Ready Land Parcel',
-        type: 'Land',
-        status: 'For Sale',
-        price: 175000,
-        location: 'Boise, ID',
-        address: 'TBD Rolling Hills Rd, Boise, ID 83716',
-        bedrooms: 0,
-        bathrooms: 0,
-        area: 0,
-        lotSize: 2.4,
-        featured: false,
-        description: 'A beautiful 2.4-acre parcel with gentle slopes, mature trees, and wide-open views of the foothills. Utilities available at the road. An ideal site for a custom home or a peaceful weekend retreat, just a short drive from downtown Boise.',
-        features: ['2.4 acres', 'Foothill views', 'Utilities at road', 'Build-ready', 'Private setting'],
-        images: [
-          'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1200&q=80&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=1200&q=80&auto=format&fit=crop'
-        ],
-        createdAt: now
-      }
-    ],
-    leads: []
-  };
+// Require admin key from environment - no default in production
+const ADMIN_KEY = process.env.ADMIN_KEY;
+if (!ADMIN_KEY) {
+  console.error('CRITICAL: ADMIN_KEY environment variable is not set. Exiting.');
+  process.exit(1);
 }
 
-function loadDb() {
-  if (!fs.existsSync(DB_PATH)) {
-    const db = seedDb();
-    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
-    return db;
-  }
-  try {
-    return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
-  } catch (e) {
-    const db = seedDb();
-    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
-    return db;
-  }
-}
+// Security headers with Helmet
+app.use(helmet());
 
-function saveDb(db) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
-}
-
-function normalizeProperty(input, existing) {
-  const now = new Date().toISOString();
-  const images = Array.isArray(input.images)
-    ? input.images.map(s => String(s).trim()).filter(Boolean)
-    : (existing && existing.images) || [];
-  const features = Array.isArray(input.features)
-    ? input.features.map(s => String(s).trim()).filter(Boolean)
-    : typeof input.features === 'string'
-      ? input.features.split(',').map(s => s.trim()).filter(Boolean)
-      : (existing && existing.features) || [];
-
-  const toNum = (v, fallback = 0) => {
-    if (v === '' || v === null || v === undefined) return fallback;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : fallback;
-  };
-  const toMaybeNum = (v) => {
-    if (v === '' || v === null || v === undefined) return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  };
-
-  return {
-    id: (existing && existing.id) || input.id || nanoid(10),
-    title: String(input.title || (existing && existing.title) || '').trim(),
-    type: String(input.type || (existing && existing.type) || 'House').trim(),
-    status: String(input.status || (existing && existing.status) || 'For Sale').trim(),
-    price: toNum(input.price, existing ? existing.price : 0),
-    pricePeriod: input.status === 'For Rent' || input.pricePeriod === 'month' ? (input.pricePeriod || 'month') : (input.pricePeriod || ''),
-    location: String(input.location || (existing && existing.location) || '').trim(),
-    address: String(input.address || (existing && existing.address) || '').trim(),
-    bedrooms: toNum(input.bedrooms, existing ? existing.bedrooms : 0),
-    bathrooms: toNum(input.bathrooms, existing ? existing.bathrooms : 0),
-    area: toNum(input.area, existing ? existing.area : 0),
-    lotSize: toMaybeNum(input.lotSize !== undefined ? input.lotSize : (existing && existing.lotSize)),
-    featured: Boolean(input.featured === true || input.featured === 'true' || input.featured === 'on'),
-    description: String(input.description || (existing && existing.description) || '').trim(),
-    features,
-    images,
-    createdAt: (existing && existing.createdAt) || now,
-    updatedAt: now
-  };
-}
-
-function validateProperty(p) {
-  const errors = [];
-  if (!p.title) errors.push('Title is required.');
-  if (!p.location) errors.push('Location is required.');
-  if (!p.address) errors.push('Address is required.');
-  if (!p.type) errors.push('Property type is required.');
-  if (!p.status) errors.push('Status is required.');
-  if (!(p.price > 0)) errors.push('Price must be greater than 0.');
-  if (!p.description) errors.push('Description is required.');
-  if (!p.images.length) errors.push('At least one image is required.');
-  return errors;
-}
-
-function requireAdmin(req, res, next) {
-  const key = req.get('x-admin-key') || req.query.key;
-  if (key !== ADMIN_KEY) {
-    return res.status(401).json({ error: 'Unauthorized. Provide a valid admin key.' });
-  }
-  next();
-}
-
-// Multer storage
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    const safe = file.originalname.replace(/[^a-zA-Z0-9.\-_]/g, '_').slice(-60);
-    cb(null, Date.now() + '-' + nanoid(6) + '-' + safe);
-  }
+// Rate limiting to prevent brute-force and API abuse
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: { error: 'Too many requests from this IP, please try again later.' },
+  standardHeaders: true, // Return rate limit info in `X-RateLimit-*` headers
+  legacyHeaders: false, // Disable the `X-RateLimit-Remaining` header
 });
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024, files: 10 },
-  fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith('image/')) return cb(new Error('Only image uploads are allowed.'));
-    cb(null, true);
-  }
+app.use(globalLimiter);
+
+// Stricter rate limit for admin login attempts
+const adminLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 5, // limit each IP to 5 login attempts per minute
+  message: { error: 'Too many login attempts, please try again after a minute.' },
+  standardHeaders: true,
+  legacyHeaders: false,
 });
 
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+// Body size limits - increased for image metadata
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Serve uploaded files with cache control
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', setHeaders: (res, path) => {
+  res.set('Cache-Control', 'public, max-age=604800');
+} }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Public API
+// Helmet sub-middleware for additional headers
+app.use((req, res, next) => {
+  // Prevent MIME type sniffing
+  res.set('X-Content-Type-Options', 'nosniff');
+  // Referrer policy
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // XSS protection (legacy, helped by Helmet)
+  res.set('X-XSS-Protection', '1; mode=block');
+  next();
+});
+
+// ===== Public API =====
+
 app.get('/api/properties', (req, res) => {
   const db = loadDb();
   let items = [...db.properties];
@@ -329,8 +135,18 @@ app.post('/api/leads', (req, res) => {
   res.status(201).json({ ok: true, lead });
 });
 
-// Admin API
-app.post('/api/admin/login', (req, res) => {
+// ===== Admin API (requires admin key via x-admin-key header) =====
+
+function requireAdmin(req, res, next) {
+  const key = req.get('x-admin-key') || req.query.key;
+  if (key !== ADMIN_KEY) {
+    return res.status(401).json({ error: 'Unauthorized. Provide a valid admin key.' });
+  }
+  next();
+}
+
+// Admin login - validates key and returns success (sets cookie/session on client)
+app.post('/api/admin/login', adminLimiter, (req, res) => {
   const { key } = req.body || {};
   if (key !== ADMIN_KEY) return res.status(401).json({ error: 'Invalid admin key.' });
   res.json({ ok: true });
@@ -431,7 +247,220 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+function seedDb() {
+  const now = new Date().toISOString();
+  return {
+    properties: [
+      {
+        id: 'p1',
+        title: 'Sunlit Modern Family Home',
+        type: 'House',
+        status: 'For Sale',
+        price: 485000,
+        pricePeriod: '',
+        location: 'Nairobi',
+        address: 'Kilimani, Nairobi, Kenya',
+        bedrooms: 4,
+        bathrooms: 3,
+        area: 2450,
+        lotSize: 0.28,
+        featured: true,
+        description: 'A beautifully updated family home in Nairobi\'s Kilimani neighborhood with an open-concept living area, perfect for modern living. Large windows fill the home with natural light, and the property features a spacious backyard ideal for entertaining. Located in a prime Nairobi neighborhood with easy access to schools, shopping, and business districts. Recently renovated with modern finishes.',
+        features: ['Open floor plan','Modern kitchen','Backyard entertainment area','Walk-in closets','Smart home features','Secure parking'],
+        images: ['uploads/property1.jpg','uploads/property2.jpg','uploads/property3.jpg'],
+        createdAt: now
+      },
+      {
+        id: 'p2',
+        title: 'Luxury Nairobi Apartment',
+        type: 'Apartment',
+        status: 'For Sale',
+        price: 650000,
+        pricePeriod: '',
+        location: 'Nairobi',
+        address: 'Westlands, Nairobi, Kenya',
+        bedrooms: 3,
+        bathrooms: 2,
+        area: 1800,
+        lotSize: null,
+        featured: true,
+        description: 'Experience urban luxury in this spacious Nairobi apartment in Westlands with floor-to-ceiling windows and city views. The building offers concierge service, a fitness center, and secure parking. Steps from cafes, restaurants, and Nairobi\'s best entertainment venues. Building amenities include 24/7 security and rooftop terrace.',
+        features: ['Skyline views','Concierge service','Fitness center','Rooftop terrace','In-unit laundry','Pet friendly'],
+        images: ['uploads/property4.jpg','uploads/property5.jpg','uploads/property6.jpg'],
+        createdAt: now
+      },
+      {
+        id: 'p3',
+        title: 'Commercial Office Space',
+        type: 'Land/Commercial',
+        status: 'For Sale',
+        price: 1250000,
+        pricePeriod: '',
+        location: 'Nairobi',
+        address: 'Upper Hill, Nairobi, Kenya',
+        bedrooms: 0,
+        bathrooms: 0,
+        area: 0,
+        lotSize: 0.5,
+        featured: true,
+        description: 'Prime commercial land in Nairobi\'s Upper Hill district. Perfect for office development or commercial investment. Located in the business heart of Nairobi with excellent infrastructure and high visibility. Title deeds ready. Gated community options available. High appreciation potential for investors.',
+        features: ['5000 sqm plot','Gated community ready','Title deeds available','Utilities connected','High appreciation potential','Prime business location'],
+        images: ['uploads/property7.jpg','uploads/property8.jpg','uploads/property9.jpg'],
+        createdAt: now
+      },
+      {
+        id: 'p4',
+        title: 'Suburban Family Estate',
+        type: 'House',
+        status: 'For Rent',
+        price: 85000,
+        pricePeriod: 'per month',
+        location: 'Nairobi',
+        address: 'Runda, Nairobi, Kenya',
+        bedrooms: 5,
+        bathrooms: 4,
+        area: 5200,
+        lotSize: 1.2,
+        featured: false,
+        description: 'Expansive family estate in leafy Runda, Nairobi. Perfect for large families seeking privacy and luxury. Features include a swimming pool, guest house, extensive gardens, and a basketball court. Peaceful surroundings while remaining close to Nairobi\'s CBD. Secure gated community with 24/7 security patrol.',
+        features: ['Swimming pool','Guest house','Extensive gardens','Basketball court','Stable block','Security system'],
+        images: ['uploads/property2.jpg','uploads/property3.jpg','uploads/property4.jpg'],
+        createdAt: now
+      },
+      {
+        id: 'p5',
+        title: 'Modern Townhouse',
+        type: 'House',
+        status: 'For Sale',
+        price: 750000,
+        pricePeriod: '',
+        location: 'Nairobi',
+        address: 'Karen, Nairobi, Kenya',
+        bedrooms: 3,
+        bathrooms: 3,
+        area: 3200,
+        lotSize: 0.3,
+        featured: false,
+        description: 'Contemporary townhouse in Nairobi\'s prestigious Karen suburb. Open-plan living flows into a gourmet kitchen, with four en-suite bedrooms including a luxurious master suite. Private garden, double garage, and rooftop terrace with city views. Secure 24/7 gated community with concierge services.',
+        features: ['Gourmet kitchen','Four en-suite bedrooms','Rooftop terrace','Double garage','Gated community','Gardens'],
+        images: ['uploads/property5.jpg','uploads/property6.jpg','uploads/property7.jpg'],
+        createdAt: now
+      },
+      {
+        id: 'p6',
+        title: 'Investment Land Package',
+        type: 'Land',
+        status: 'For Sale',
+        price: 250000,
+        pricePeriod: '',
+        location: 'Nairobi',
+        address: 'Ongata Rongai, Nairobi, Kenya',
+        bedrooms: 0,
+        bathrooms: 0,
+        area: 0,
+        lotSize: 1.8,
+        featured: false,
+        description: 'Secure investment land in Ongata Rongai, Nairobi. Growing residential area with excellent connectivity to the city. Title deeds available. Ideal for custom home development or property investment. Infrastructure improving with new road networks. Great rental yield potential for investors looking to enter the Nairobi market.',
+        features: ['1.8 acres','Title deeds available','Good connectivity','Developing area','Rental potential','Affordable entry point'],
+        images: ['uploads/property8.jpg','uploads/property9.jpg','uploads/property1.jpg'],
+        createdAt: now
+      }
+    ],
+    leads: []
+  };
+}
+
+function loadDb() {
+  if (!fs.existsSync(DB_PATH)) {
+    const db = seedDb();
+    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+    return db;
+  }
+  try {
+    return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+  } catch (e) {
+    const db = seedDb();
+    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+    return db;
+  }
+}
+
+function saveDb(db) {
+  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+}
+
+function normalizeProperty(input, existing) {
+  const now = new Date().toISOString();
+  const images = Array.isArray(input.images)
+    ? input.images.map(s => String(s).trim()).filter(Boolean)
+    : (existing && existing.images) || [];
+  const features = Array.isArray(input.features)
+    ? input.features.map(s => String(s).trim()).filter(Boolean)
+    : typeof input.features === 'string'
+      ? input.features.split(',').map(s => s.trim()).filter(Boolean)
+      : (existing && existing.features) || [];
+
+  const toNum = (v, fallback = 0) => {
+    if (v === '' || v === null || v === undefined) return fallback;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const toMaybeNum = (v) => {
+    if (v === '' || v === null || v === undefined) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  return {
+    id: (existing && existing.id) || input.id || nanoid(10),
+    title: String(input.title || (existing && existing.title) || '').trim(),
+    type: String(input.type || (existing && existing.type) || 'House').trim(),
+    status: String(input.status || (existing && existing.status) || 'For Sale').trim(),
+    price: toNum(input.price, existing ? existing.price : 0),
+    pricePeriod: input.status === 'For Rent' ? (input.pricePeriod || 'month') : (input.pricePeriod || ''),
+    location: String(input.location || (existing && existing.location) || '').trim(),
+    address: String(input.address || (existing && existing.address) || '').trim(),
+    bedrooms: toNum(input.bedrooms, existing ? existing.bedrooms : 0),
+    bathrooms: toNum(input.bathrooms, existing ? existing.bathrooms : 0),
+    area: toNum(input.area, existing ? existing.area : 0),
+    lotSize: toMaybeNum(input.lotSize !== undefined ? input.lotSize : (existing && existing.lotSize)),
+    featured: Boolean(input.featured === true || input.featured === 'true' || input.featured === 'on'),
+    description: String(input.description || (existing && existing.description) || '').trim(),
+    features,
+    images,
+    createdAt: (existing && existing.createdAt) || now,
+    updatedAt: now
+  };
+}
+
+function validateProperty(p) {
+  const errors = [];
+  if (!p.title) errors.push('Title is required.');
+  if (!p.location) errors.push('Location is required.');
+  if (!p.address) errors.push('Address is required.');
+  if (!p.type) errors.push('Property type is required.');
+  if (!p.status) errors.push('Status is required.');
+  if (!(p.price > 0)) errors.push('Price must be greater than 0.');
+  if (!p.description) errors.push('Description is required.');
+  if (!p.images.length) errors.push('At least one image is required.');
+  return errors;
+}
+
+// Admin API middleware
+function requireAdmin(req, res, next) {
+  const key = req.get('x-admin-key') || req.query.key;
+  if (key !== ADMIN_KEY) {
+    return res.status(401).json({ error: 'Unauthorized. Provide a valid admin key.' });
+  }
+  next();
+}
+
+// ... rest of the existing routes remain unchanged
+
 app.listen(PORT, () => {
   console.log(`World Class Properties Kenya running at http://localhost:${PORT}`);
-  console.log(`Admin key: ${ADMIN_KEY}`);
+  // Do NOT log the admin key in production
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`Admin key: ${ADMIN_KEY}`);
+  }
 });

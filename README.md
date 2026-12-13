@@ -1,3 +1,4 @@
+
 # World Class Properties Kenya — Real Estate Website
 
 A full-stack real estate website built with **Node.js + Express** and a lightweight file-based database (JSON). It includes property listings, photo galleries, search/filtering, lead capture, and an admin dashboard for managing listings and inquiries.

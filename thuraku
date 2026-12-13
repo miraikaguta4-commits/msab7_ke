@@ -1,0 +1,7 @@
+documentation bay
+
+## 2026-12-13 — Site live on Cloudflare Worker
+Link: https://mirai-realestate.jaguar999paw.workers.dev (admin at /admin)
+Source of truth: repo cloned at ~/portfolios/MIRAI/msab7_ke (kamau machine); worker project ~/portfolios/realestate-worker.
+Deployed 2026-12-13, version b296d145-70a5-448e-bd49-7be663601ef7. D1 seed unchanged (Austin listings).
+Note: pope machine holds uncommitted edits (helmet/rate-limit/dotenv hardening, Nairobi seed data in server.js + data/db.json) not yet ported to the worker.
